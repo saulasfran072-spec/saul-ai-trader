@@ -651,28 +651,34 @@ def record_equity_point(
     try:
         conn.execute("""
             INSERT INTO equity_history (
-                capital,
-                invested,
-                floating_pnl,
-                protected,
-                equity,
-                usd_ars_rate,
-                equity_ars,
-                created_at
+                capital, invested, floating_pnl, protected,
+                equity, usd_ars_rate, equity_ars, created_at
             )
             VALUES (?, ?, ?, ?, ?, ?, ?, ?)
         """, (
-            capital,
-            invested,
-            floating_pnl,
-            protected,
-            equity,
-            usd_ars_rate,
-            equity_ars,
-            _now()
+            capital, invested, floating_pnl, protected,
+            equity, usd_ars_rate, equity_ars, _now()
         ))
         conn.commit()
         return True
+    finally:
+        conn.close()
+
+
+def get_equity_history(limit=1000):
+    conn = get_conn()
+    try:
+        rows = conn.execute("""
+            SELECT
+                capital, invested, floating_pnl, protected,
+                equity, usd_ars_rate, equity_ars,
+                created_at AS timestamp
+            FROM equity_history
+            ORDER BY id DESC
+            LIMIT ?
+        """, (max(1, int(limit)),)).fetchall()
+
+        return [dict(row) for row in reversed(rows)]
     finally:
         conn.close()
 
