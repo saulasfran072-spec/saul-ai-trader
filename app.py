@@ -260,9 +260,8 @@ record_equity_point(
     usd_ars_rate=usd_ars_rate
 )
 
-
 # ==========================================
-# GRÁFICOS COMPACTOS DE EVOLUCIÓN
+# GRÁFICOS DE EVOLUCIÓN DEL PATRIMONIO
 # ==========================================
 
 st.subheader("📊 Evolución del patrimonio")
@@ -270,69 +269,85 @@ st.subheader("📊 Evolución del patrimonio")
 history = get_equity_history(limit=1000)
 
 if history:
-
     history_df = pd.DataFrame(history)
 
     history_df["timestamp"] = pd.to_datetime(
         history_df["timestamp"],
         errors="coerce"
     )
-
     history_df["equity"] = pd.to_numeric(
         history_df["equity"],
         errors="coerce"
     )
 
-    history_df = history_df.dropna(
-        subset=["timestamp", "equity"]
-    ).sort_values("timestamp")
+    history_df = (
+        history_df
+        .dropna(subset=["timestamp", "equity"])
+        .sort_values("timestamp")
+        .drop_duplicates(subset=["timestamp"], keep="last")
+        .copy()
+    )
 
     if not history_df.empty:
 
+        history_df["previous"] = history_df["equity"].shift(1)
+        history_df["direction"] = "Inicio"
+        history_df.loc[
+            history_df["equity"] > history_df["previous"],
+            "direction"
+        ] = "Sube"
+        history_df.loc[
+            history_df["equity"] < history_df["previous"],
+            "direction"
+        ] = "Baja"
+
+        trend_color = alt.condition(
+            alt.datum.direction == "Sube",
+            alt.value("#16a34a"),
+            alt.condition(
+                alt.datum.direction == "Baja",
+                alt.value("#ef4444"),
+                alt.value("#94a3b8")
+            )
+        )
+
         st.markdown("#### 💵 Patrimonio en USD")
 
-        usd_chart = alt.Chart(history_df).mark_bar(
-            size=10,
-            cornerRadiusTopLeft=3,
-            cornerRadiusTopRight=3
+        usd_chart = alt.Chart(history_df).mark_line(
+            point=alt.OverlayMarkDef(size=45),
+            strokeWidth=3
         ).encode(
-            x=alt.X("timestamp:T", title=None),
+            x=alt.X(
+                "timestamp:T",
+                title="Fecha y hora",
+                axis=alt.Axis(format="%d/%m %H:%M", labelAngle=-35)
+            ),
             y=alt.Y(
                 "equity:Q",
-                title="Patrimonio USD",
-                scale=alt.Scale(zero=True)
+                title="Patrimonio USD"
             ),
+            color=trend_color,
             tooltip=[
-                alt.Tooltip("timestamp:T", title="Fecha"),
-                alt.Tooltip(
-                    "equity:Q",
-                    title="Patrimonio USD",
-                    format=",.2f"
-                )
+                alt.Tooltip("timestamp:T", title="Fecha y hora"),
+                alt.Tooltip("equity:Q", title="Patrimonio USD", format=",.2f"),
+                alt.Tooltip("direction:N", title="Movimiento")
             ]
-        ).properties(
-            height=180
-        )
+        ).properties(height=260)
 
         st.altair_chart(
             usd_chart,
             use_container_width=True
         )
 
-        st.metric(
-            "Patrimonio actual",
-            money_usd(equity)
-        )
+        st.metric("Patrimonio actual", money_usd(equity))
 
         st.divider()
-
         st.markdown("#### 💱 Patrimonio en ARS")
 
         if (
             "equity_ars" in history_df.columns
             and history_df["equity_ars"].notna().any()
         ):
-
             history_ars = history_df.copy()
 
             history_ars["equity_ars"] = pd.to_numeric(
@@ -342,30 +357,51 @@ if history:
 
             history_ars = history_ars.dropna(
                 subset=["equity_ars"]
+            ).copy()
+
+            history_ars["previous"] = history_ars["equity_ars"].shift(1)
+            history_ars["direction"] = "Inicio"
+
+            history_ars.loc[
+                history_ars["equity_ars"] > history_ars["previous"],
+                "direction"
+            ] = "Sube"
+
+            history_ars.loc[
+                history_ars["equity_ars"] < history_ars["previous"],
+                "direction"
+            ] = "Baja"
+
+            ars_color = alt.condition(
+                alt.datum.direction == "Sube",
+                alt.value("#16a34a"),
+                alt.condition(
+                    alt.datum.direction == "Baja",
+                    alt.value("#ef4444"),
+                    alt.value("#94a3b8")
+                )
             )
 
-            ars_chart = alt.Chart(history_ars).mark_bar(
-                size=10,
-                cornerRadiusTopLeft=3,
-                cornerRadiusTopRight=3
+            ars_chart = alt.Chart(history_ars).mark_line(
+                point=alt.OverlayMarkDef(size=45),
+                strokeWidth=3
             ).encode(
-                x=alt.X("timestamp:T", title=None),
+                x=alt.X(
+                    "timestamp:T",
+                    title="Fecha y hora",
+                    axis=alt.Axis(format="%d/%m %H:%M", labelAngle=-35)
+                ),
                 y=alt.Y(
                     "equity_ars:Q",
-                    title="Patrimonio ARS",
-                    scale=alt.Scale(zero=True)
+                    title="Patrimonio ARS"
                 ),
+                color=ars_color,
                 tooltip=[
-                    alt.Tooltip("timestamp:T", title="Fecha"),
-                    alt.Tooltip(
-                        "equity_ars:Q",
-                        title="Patrimonio ARS",
-                        format=",.2f"
-                    )
+                    alt.Tooltip("timestamp:T", title="Fecha y hora"),
+                    alt.Tooltip("equity_ars:Q", title="Patrimonio ARS", format=",.2f"),
+                    alt.Tooltip("direction:N", title="Movimiento")
                 ]
-            ).properties(
-                height=180
-            )
+            ).properties(height=260)
 
             st.altair_chart(
                 ars_chart,
@@ -377,32 +413,26 @@ if history:
                     "Patrimonio actual",
                     money_ars(equity * usd_ars_rate)
                 )
-
         else:
-
             st.info(
                 "El historial en pesos aparecerá "
                 "cuando se registre una cotización válida."
             )
 
         st.caption(
-            "Historial registrado por SAUL AI TRADER. "
-            "La conversión a ARS es estimativa."
+            "🟢 Subida | 🔴 Bajada | "
+            "Los movimientos se basan en registros del simulador."
         )
 
     else:
-
         st.info("Todavía no hay datos válidos para mostrar.")
-
 else:
-
     st.info(
         "El gráfico aparecerá cuando se registre "
         "el primer punto de patrimonio."
     )
 
 st.divider()
-
 
 # ==========================================
 # NAVEGACIÓN PRINCIPAL
