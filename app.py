@@ -302,14 +302,14 @@ if history:
             "direction"
         ] = "Baja"
 
-        trend_color = alt.condition(
-            alt.datum.direction == "Sube",
-            alt.value("#16a34a"),
-            alt.condition(
-                alt.datum.direction == "Baja",
-                alt.value("#ef4444"),
-                alt.value("#94a3b8")
-            )
+        trend_color = alt.Color(
+             "direction:N",
+            scale=alt.Scale(
+        domain=["Sube", "Baja", "Inicio"],
+        range=["#16a34a", "#ef4444", "#94a3b8"]
+    ),
+    legend=None
+        )
         )
 
         st.markdown("#### 💵 Patrimonio en USD")
@@ -377,11 +377,12 @@ if history:
 
             ars_color = alt.Color(
                  "direction:N",
-                scale=alt.Scale(
+              scale=alt.Scale(
         domain=["Sube", "Baja", "Inicio"],
         range=["#16a34a", "#ef4444", "#94a3b8"]
     ),
     legend=None
+            )
             )
 
             ars_chart = alt.Chart(history_ars).mark_line(
