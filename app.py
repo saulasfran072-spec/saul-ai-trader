@@ -836,11 +836,11 @@ with tab_ars:
                     "Patrimonio estimado",
                     money_ars(equity * rate["compra"])
                 )
-
             st.metric(
                 "Fondos protegidos",
-                money_ars(protected_balance
-                )
+                money_ars(protected_balance * rate["compra"])
+        )
+            
 # ==========================================
 # ESPACIO 3: LISTO PARA RETIRAR
 # ==========================================
