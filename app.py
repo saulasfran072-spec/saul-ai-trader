@@ -270,12 +270,14 @@ st.subheader("📊 Evolución del patrimonio")
 history = get_equity_history(limit=1000)
 
 if history:
+
     history_df = pd.DataFrame(history)
 
     history_df["timestamp"] = pd.to_datetime(
         history_df["timestamp"],
         errors="coerce"
     )
+
     history_df["equity"] = pd.to_numeric(
         history_df["equity"],
         errors="coerce"
@@ -291,27 +293,31 @@ if history:
 
     if not history_df.empty:
 
+        # GRÁFICO EN USD
+
         history_df["previous"] = history_df["equity"].shift(1)
         history_df["direction"] = "Inicio"
+
         history_df.loc[
             history_df["equity"] > history_df["previous"],
             "direction"
         ] = "Sube"
+
         history_df.loc[
             history_df["equity"] < history_df["previous"],
             "direction"
         ] = "Baja"
 
         trend_color = alt.Color(
-             "direction:N",
+            "direction:N",
             scale=alt.Scale(
-        domain=["Sube", "Baja", "Inicio"],
-        range=["#16a34a", "#ef4444", "#94a3b8"]
-    ),
-    legend=None
+                domain=["Sube", "Baja", "Inicio"],
+                range=["#16a34a", "#ef4444", "#94a3b8"]
+            ),
+            legend=None
         )
 
-                st.markdown("#### 💵 Patrimonio en USD")
+        st.markdown("#### 💵 Patrimonio en USD")
 
         usd_chart = alt.Chart(history_df).mark_line(
             point=alt.OverlayMarkDef(size=45),
@@ -320,7 +326,10 @@ if history:
             x=alt.X(
                 "timestamp:T",
                 title="Fecha y hora",
-                axis=alt.Axis(format="%d/%m %H:%M", labelAngle=-35)
+                axis=alt.Axis(
+                    format="%d/%m %H:%M",
+                    labelAngle=-35
+                )
             ),
             y=alt.Y(
                 "equity:Q",
@@ -332,15 +341,19 @@ if history:
         st.altair_chart(
             usd_chart,
             use_container_width=True
-    )
-        
+        )
+
         st.divider()
+
+        # GRÁFICO EN ARS
+
         st.markdown("#### 💱 Patrimonio en ARS")
 
         if (
             "equity_ars" in history_df.columns
             and history_df["equity_ars"].notna().any()
         ):
+
             history_ars = history_df.copy()
 
             history_ars["equity_ars"] = pd.to_numeric(
@@ -352,7 +365,10 @@ if history:
                 subset=["equity_ars"]
             ).copy()
 
-            history_ars["previous"] = history_ars["equity_ars"].shift(1)
+            history_ars["previous"] = (
+                history_ars["equity_ars"].shift(1)
+            )
+
             history_ars["direction"] = "Inicio"
 
             history_ars.loc[
@@ -366,12 +382,12 @@ if history:
             ] = "Baja"
 
             ars_color = alt.Color(
-                 "direction:N",
-              scale=alt.Scale(
-        domain=["Sube", "Baja", "Inicio"],
-        range=["#16a34a", "#ef4444", "#94a3b8"]
-    ),
-    legend=None
+                "direction:N",
+                scale=alt.Scale(
+                    domain=["Sube", "Baja", "Inicio"],
+                    range=["#16a34a", "#ef4444", "#94a3b8"]
+                ),
+                legend=None
             )
 
             ars_chart = alt.Chart(history_ars).mark_line(
@@ -381,7 +397,10 @@ if history:
                 x=alt.X(
                     "timestamp:T",
                     title="Fecha y hora",
-                    axis=alt.Axis(format="%d/%m %H:%M", labelAngle=-35)
+                    axis=alt.Axis(
+                        format="%d/%m %H:%M",
+                        labelAngle=-35
+                    )
                 ),
                 y=alt.Y(
                     "equity_ars:Q",
@@ -389,9 +408,19 @@ if history:
                 ),
                 color=ars_color,
                 tooltip=[
-                    alt.Tooltip("timestamp:T", title="Fecha y hora"),
-                    alt.Tooltip("equity_ars:Q", title="Patrimonio ARS", format=",.2f"),
-                    alt.Tooltip("direction:N", title="Movimiento")
+                    alt.Tooltip(
+                        "timestamp:T",
+                        title="Fecha y hora"
+                    ),
+                    alt.Tooltip(
+                        "equity_ars:Q",
+                        title="Patrimonio ARS",
+                        format=",.2f"
+                    ),
+                    alt.Tooltip(
+                        "direction:N",
+                        title="Movimiento"
+                    )
                 ]
             ).properties(height=260)
 
@@ -405,7 +434,9 @@ if history:
                     "Patrimonio actual",
                     money_ars(equity * usd_ars_rate)
                 )
+
         else:
+
             st.info(
                 "El historial en pesos aparecerá "
                 "cuando se registre una cotización válida."
@@ -417,8 +448,13 @@ if history:
         )
 
     else:
-        st.info("Todavía no hay datos válidos para mostrar.")
+
+        st.info(
+            "Todavía no hay datos válidos para mostrar."
+        )
+
 else:
+
     st.info(
         "El gráfico aparecerá cuando se registre "
         "el primer punto de patrimonio."
