@@ -310,7 +310,6 @@ if history:
     ),
     legend=None
         )
-        )
 
         st.markdown("#### 💵 Patrimonio en USD")
 
@@ -382,7 +381,6 @@ if history:
         range=["#16a34a", "#ef4444", "#94a3b8"]
     ),
     legend=None
-            )
             )
 
             ars_chart = alt.Chart(history_ars).mark_line(
