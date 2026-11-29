@@ -770,9 +770,9 @@ with tab_usd:
         )
 
         reset_phrase = st.text_input(
-            "Confirmación de seguridad",
-            key="reset_saul_confirmation",
-            placeholder="REINICIAR SAUL"
+    "Confirmación de seguridad",
+    key=f"reset_saul_confirmation_{st.session_state.get('reset_saul_form_version', 0)}",
+    placeholder="REINICIAR SAUL"
         )
 
         reset_button = st.button(
