@@ -333,6 +333,7 @@ if history:
             usd_chart,
             use_container_width=True
         )
+       
         st.divider()
         st.markdown("#### 💱 Patrimonio en ARS")
 
