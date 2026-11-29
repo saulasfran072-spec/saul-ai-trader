@@ -260,6 +260,7 @@ record_equity_point(
     usd_ars_rate=usd_ars_rate
 )
 
+
 # ==========================================
 # GRÁFICOS DE EVOLUCIÓN DEL PATRIMONIO
 # ==========================================
