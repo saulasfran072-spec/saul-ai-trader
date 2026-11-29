@@ -840,7 +840,7 @@ with tab_ars:
             st.metric(
                 "Fondos protegidos",
                 money_ars(protected_balance
-
+                )
 # ==========================================
 # ESPACIO 3: LISTO PARA RETIRAR
 # ==========================================
