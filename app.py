@@ -313,7 +313,7 @@ if history:
 
         st.markdown("#### 💵 Patrimonio en USD")
 
-        usd_chart = alt.Chart(history_df).mark_line(
+                usd_chart = alt.Chart(history_df).mark_line(
             point=alt.OverlayMarkDef(size=45),
             strokeWidth=3
         ).encode(
@@ -326,23 +326,13 @@ if history:
                 "equity:Q",
                 title="Patrimonio USD"
             ),
-            trend_color = alt.Color(
-                  "direction:N",
-                 scale=alt.Scale(
-        domain=["Sube", "Baja", "Inicio"],
-        range=["#16a34a", "#ef4444", "#94a3b8"]
-    ),
-    legend=None
-            )
+            color=trend_color
         ).properties(height=260)
 
         st.altair_chart(
             usd_chart,
             use_container_width=True
         )
-
-        st.metric("Patrimonio actual", money_usd(equity))
-
         st.divider()
         st.markdown("#### 💱 Patrimonio en ARS")
 
