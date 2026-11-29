@@ -649,36 +649,50 @@ def record_equity_point(
 
     conn = get_conn()
     try:
-        conn.execute("""
-            INSERT INTO equity_history (
-                capital, invested, floating_pnl, protected,
-                equity, usd_ars_rate, equity_ars, created_at
-            )
-            VALUES (?, ?, ?, ?, ?, ?, ?, ?)
-        """, (
-            capital, invested, floating_pnl, protected,
-            equity, usd_ars_rate, equity_ars, _now()
-        ))
+        columns = _table_columns(conn, "equity_history")
+        now = _now()
+
+        fields = [
+            "capital",
+            "invested",
+            "floating_pnl",
+            "protected",
+            "equity",
+            "usd_ars_rate",
+            "equity_ars",
+        ]
+
+        values = [
+            capital,
+            invested,
+            floating_pnl,
+            protected,
+            equity,
+            usd_ars_rate,
+            equity_ars,
+        ]
+
+        if "created_at" in columns:
+            fields.append("created_at")
+            values.append(now)
+
+        if "timestamp" in columns:
+            fields.append("timestamp")
+            values.append(now)
+
+        placeholders = ", ".join(["?"] * len(fields))
+        field_names = ", ".join(fields)
+
+        conn.execute(
+            f"""
+            INSERT INTO equity_history ({field_names})
+            VALUES ({placeholders})
+            """,
+            values
+        )
+
         conn.commit()
         return True
-    finally:
-        conn.close()
-
-
-def get_equity_history(limit=1000):
-    conn = get_conn()
-    try:
-        rows = conn.execute("""
-            SELECT
-                capital, invested, floating_pnl, protected,
-                equity, usd_ars_rate, equity_ars,
-                created_at AS timestamp
-            FROM equity_history
-            ORDER BY id DESC
-            LIMIT ?
-        """, (max(1, int(limit)),)).fetchall()
-
-        return [dict(row) for row in reversed(rows)]
     finally:
         conn.close()
 
