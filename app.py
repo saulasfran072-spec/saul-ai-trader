@@ -327,12 +327,14 @@ if history:
                 "equity:Q",
                 title="Patrimonio USD"
             ),
-            color=trend_color,
-            tooltip=[
-                alt.Tooltip("timestamp:T", title="Fecha y hora"),
-                alt.Tooltip("equity:Q", title="Patrimonio USD", format=",.2f"),
-                alt.Tooltip("direction:N", title="Movimiento")
-            ]
+            trend_color = alt.Color(
+                  "direction:N",
+                 scale=alt.Scale(
+        domain=["Sube", "Baja", "Inicio"],
+        range=["#16a34a", "#ef4444", "#94a3b8"]
+    ),
+    legend=None
+            )
         ).properties(height=260)
 
         st.altair_chart(
@@ -373,14 +375,13 @@ if history:
                 "direction"
             ] = "Baja"
 
-            ars_color = alt.condition(
-                alt.datum.direction == "Sube",
-                alt.value("#16a34a"),
-                alt.condition(
-                    alt.datum.direction == "Baja",
-                    alt.value("#ef4444"),
-                    alt.value("#94a3b8")
-                )
+            ars_color = alt.Color(
+                 "direction:N",
+                scale=alt.Scale(
+        domain=["Sube", "Baja", "Inicio"],
+        range=["#16a34a", "#ef4444", "#94a3b8"]
+    ),
+    legend=None
             )
 
             ars_chart = alt.Chart(history_ars).mark_line(
@@ -434,7 +435,6 @@ else:
     )
 
 st.divider()
-
 
 # ==========================================
 # NAVEGACIÓN PRINCIPAL
@@ -839,96 +839,4 @@ with tab_ars:
 
             st.metric(
                 "Fondos protegidos",
-                money_ars(protected_balance * rate["compra"])
-            )
-
-            st.caption(
-                f"Última actualización: {rate['actualizacion']}"
-            )
-
-            st.divider()
-
-        st.subheader("Conversor personalizado")
-
-        amount_usd = st.number_input(
-            "Cantidad de dólares a convertir",
-            min_value=0.0,
-            value=100.0,
-            step=10.0
-        )
-
-        selected_rate = st.selectbox(
-            "Seleccioná cotización",
-            list(rates.keys())
-        )
-
-        result = amount_usd * rates[selected_rate]["compra"]
-
-        st.metric(
-            "Resultado estimado",
-            money_ars(result)
-        )
-
-        st.caption(
-            "Conversión calculada con la cotización de compra."
-        )
-
-    else:
-
-        st.warning(
-            "No se pudieron obtener cotizaciones. "
-            "Se intentará nuevamente en la próxima actualización."
-        )
-
-
-# ==========================================
-# ESPACIO 3: LISTO PARA RETIRAR
-# ==========================================
-with tab_withdraw:
-
-    st.subheader("🏦 Administración de brokers")
-
-    st.info(
-        "Este espacio permitirá supervisar los saldos, "
-        "las ganancias y el dinero disponible para retirar "
-        "en cada broker conectado."
-    )
-
-    st.warning(
-        "Los brokers todavía no están conectados. "
-        "No se muestran saldos reales ni disponibilidad confirmada."
-    )
-
-    brokers = [
-        "BROKER 1",
-        "BROKER 2",
-        "BROKER 3"
-    ]
-
-    for broker in brokers:
-
-        with st.container(border=True):
-
-            st.markdown(f"### 🏦 {broker}")
-
-            a, b, c = st.columns(3)
-
-            with a:
-                st.metric("Saldo total", "Pendiente")
-
-            with b:
-                st.metric("Disponible para retirar", "Pendiente")
-
-            with c:
-                st.metric("Ganancias realizadas", "Pendiente")
-
-            st.warning("⚪ Broker sin conectar")
-
-            st.markdown("**🧠 Recomendación de SAUL AI:**")
-
-            st.info(
-                "Pendiente de conexión. "
-                "Se analizarán el saldo, las comisiones, "
-                "las operaciones abiertas y las condiciones "
-                "de retiro cuando se conecte la cuenta."
-)
+                money_ars(protected_balance
