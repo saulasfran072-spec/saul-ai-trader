@@ -507,10 +507,13 @@ def _protected_balance_from_conn(conn):
 def get_protected_funds_summary():
     conn = get_conn()
     try:
-        return {"balance": _protected_balance_from_conn(conn)}
+        balance = _protected_balance_from_conn(conn)
+        return {
+            "balance": balance,
+            "locked": balance
+        }
     finally:
         conn.close()
-
 
 def get_protected_funds_history(limit=100):
     conn = get_conn()
@@ -622,8 +625,76 @@ def protect_eligible_profits():
         conn.close()
 
 
-def record_equity_point(capital, invested, floating_pnl, protected,
-                        usd_ars_rate=None, equity=None, equity_ars=None):
+def record_equity_point(
+    capital,
+    invested,
+    floating_pnl,
+    protected,
+    usd_ars_rate=None,
+    equity=None,
+    equity_ars=None
+):
     capital = float(capital or 0)
     invested = float(invested or 0)
-    floating_pnl
+    floating_pnl = float(floating_pnl or 0)
+    protected = float(protected or 0)
+
+    if equity is None:
+        equity = capital + invested + floating_pnl + protected
+    else:
+        equity = float(equity)
+
+    if equity_ars is None and usd_ars_rate is not None:
+        equity_ars = equity * float(usd_ars_rate)
+
+    conn = get_conn()
+    try:
+        conn.execute("""
+            INSERT INTO equity_history (
+                capital,
+                invested,
+                floating_pnl,
+                protected,
+                equity,
+                usd_ars_rate,
+                equity_ars,
+                created_at
+            )
+            VALUES (?, ?, ?, ?, ?, ?, ?, ?)
+        """, (
+            capital,
+            invested,
+            floating_pnl,
+            protected,
+            equity,
+            usd_ars_rate,
+            equity_ars,
+            _now()
+        ))
+        conn.commit()
+        return True
+    finally:
+        conn.close()
+
+
+def get_equity_history(limit=1000):
+    conn = get_conn()
+    try:
+        rows = conn.execute("""
+            SELECT
+                capital,
+                invested,
+                floating_pnl,
+                protected,
+                equity,
+                usd_ars_rate,
+                equity_ars,
+                created_at AS timestamp
+            FROM equity_history
+            ORDER BY id DESC
+            LIMIT ?
+        """, (max(1, int(limit)),)).fetchall()
+
+        return [dict(row) for row in reversed(rows)]
+    finally:
+        conn.close()
