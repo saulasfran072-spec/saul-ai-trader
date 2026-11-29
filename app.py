@@ -288,8 +288,6 @@ if history:
         .drop_duplicates(subset=["timestamp"], keep="last")
         .copy()
     )
-
-    if not history_df.empty:
         history_df["previous"] = history_df["equity"].shift(1)
         history_df["direction"] = "Inicio"
 
@@ -333,7 +331,7 @@ if history:
         st.altair_chart(
             usd_chart,
             use_container_width=True
-        )
+    )
             history_ars = history_ars.dropna(
                 subset=["equity_ars"]
             ).copy()
