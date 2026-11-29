@@ -311,7 +311,7 @@ if history:
     legend=None
         )
 
-                st.markdown("#### 💵 Patrimonio en USD")
+ st.markdown("#### 💵 Patrimonio en USD")
 
         usd_chart = alt.Chart(history_df).mark_line(
             point=alt.OverlayMarkDef(size=45),
@@ -333,7 +333,7 @@ if history:
             usd_chart,
             use_container_width=True
         )
-       
+        
         st.divider()
         st.markdown("#### 💱 Patrimonio en ARS")
 
