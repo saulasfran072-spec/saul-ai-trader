@@ -327,12 +327,14 @@ if history:
                 "equity:Q",
                 title="Patrimonio USD"
             ),
-            color=trend_color,
-            tooltip=[
-                alt.Tooltip("timestamp:T", title="Fecha y hora"),
-                alt.Tooltip("equity:Q", title="Patrimonio USD", format=",.2f"),
-                alt.Tooltip("direction:N", title="Movimiento")
-            ]
+            trend_color = alt.Color(
+                  "direction:N",
+                 scale=alt.Scale(
+        domain=["Sube", "Baja", "Inicio"],
+        range=["#16a34a", "#ef4444", "#94a3b8"]
+    ),
+    legend=None
+            )
         ).properties(height=260)
 
         st.altair_chart(
@@ -373,14 +375,13 @@ if history:
                 "direction"
             ] = "Baja"
 
-            ars_color = alt.condition(
-                alt.datum.direction == "Sube",
-                alt.value("#16a34a"),
-                alt.condition(
-                    alt.datum.direction == "Baja",
-                    alt.value("#ef4444"),
-                    alt.value("#94a3b8")
-                )
+            ars_color = alt.Color(
+                 "direction:N",
+                scale=alt.Scale(
+        domain=["Sube", "Baja", "Inicio"],
+        range=["#16a34a", "#ef4444", "#94a3b8"]
+    ),
+    legend=None
             )
 
             ars_chart = alt.Chart(history_ars).mark_line(
