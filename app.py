@@ -840,3 +840,54 @@ with tab_ars:
             st.metric(
                 "Fondos protegidos",
                 money_ars(protected_balance
+
+# ==========================================
+# ESPACIO 3: LISTO PARA RETIRAR
+# ==========================================
+with tab_withdraw:
+
+    st.subheader("🏦 Administración de brokers")
+
+    st.info(
+        "Este espacio permitirá supervisar los saldos, "
+        "las ganancias y el dinero disponible para retirar "
+        "en cada broker conectado."
+    )
+
+    st.warning(
+        "Los brokers todavía no están conectados. "
+        "No se muestran saldos reales ni disponibilidad confirmada."
+    )
+
+    brokers = [
+        "BROKER 1",
+        "BROKER 2",
+        "BROKER 3"
+    ]
+
+    for broker in brokers:
+        with st.container(border=True):
+
+            st.markdown(f"### 🏦 {broker}")
+
+            a, b, c = st.columns(3)
+
+            with a:
+                st.metric("Saldo total", "Pendiente")
+
+            with b:
+                st.metric("Disponible para retirar", "Pendiente")
+
+            with c:
+                st.metric("Ganancias realizadas", "Pendiente")
+
+            st.warning("⚪ Broker sin conectar")
+
+            st.markdown("**🧠 Recomendación de SAUL AI:**")
+
+            st.info(
+                "Pendiente de conexión. "
+                "Se analizarán el saldo, las comisiones, "
+                "las operaciones abiertas y las condiciones "
+                "de retiro cuando se conecte la cuenta."
+)
