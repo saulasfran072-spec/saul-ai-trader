@@ -290,28 +290,29 @@ if history:
     )
 
     if not history_df.empty:
-
         history_df["previous"] = history_df["equity"].shift(1)
         history_df["direction"] = "Inicio"
+
         history_df.loc[
             history_df["equity"] > history_df["previous"],
             "direction"
         ] = "Sube"
+
         history_df.loc[
             history_df["equity"] < history_df["previous"],
             "direction"
         ] = "Baja"
 
         trend_color = alt.Color(
-             "direction:N",
+            "direction:N",
             scale=alt.Scale(
-        domain=["Sube", "Baja", "Inicio"],
-        range=["#16a34a", "#ef4444", "#94a3b8"]
-    ),
-    legend=None
+                domain=["Sube", "Baja", "Inicio"],
+                range=["#16a34a", "#ef4444", "#94a3b8"]
+            ),
+            legend=None
         )
 
- st.markdown("#### 💵 Patrimonio en USD")
+        st.markdown("#### 💵 Patrimonio en USD")
 
         usd_chart = alt.Chart(history_df).mark_line(
             point=alt.OverlayMarkDef(size=45),
@@ -333,21 +334,6 @@ if history:
             usd_chart,
             use_container_width=True
         )
-        
-        st.divider()
-        st.markdown("#### 💱 Patrimonio en ARS")
-
-        if (
-            "equity_ars" in history_df.columns
-            and history_df["equity_ars"].notna().any()
-        ):
-            history_ars = history_df.copy()
-
-            history_ars["equity_ars"] = pd.to_numeric(
-                history_ars["equity_ars"],
-                errors="coerce"
-            )
-
             history_ars = history_ars.dropna(
                 subset=["equity_ars"]
             ).copy()
