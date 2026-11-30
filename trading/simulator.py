@@ -1,3 +1,5 @@
+import math
+
 from config import (
     MAX_RISK_PER_TRADE,
     MAX_OPEN_TRADES,
@@ -22,53 +24,77 @@ from trading.analyzer import (
 )
 
 
+def is_valid_number(value):
+    try:
+        return math.isfinite(float(value))
+    except (TypeError, ValueError):
+        return False
+
+
 def calculate_risk_budget(capital: float) -> float:
+    if not is_valid_number(capital) or capital <= 0:
+        return 0.0
+
+    if not is_valid_number(MAX_RISK_PER_TRADE):
+        return 0.0
+
+    if MAX_RISK_PER_TRADE <= 0:
+        return 0.0
+
     return round(capital * MAX_RISK_PER_TRADE, 2)
 
 
 def calculate_position_size(capital: float) -> float:
+    if not is_valid_number(STOP_LOSS_PCT):
+        return 0.0
+
+    if STOP_LOSS_PCT <= 0:
+        return 0.0
 
     risk_amount = calculate_risk_budget(capital)
 
-    if STOP_LOSS_PCT <= 0:
-        return risk_amount
+    if risk_amount <= 0:
+        return 0.0
 
     return round(risk_amount / STOP_LOSS_PCT, 2)
 
 
-def evaluate_open_trades():
-
+def _evaluate_open_trades():
     open_trades = get_open_trades()
     results = []
+    prices_complete = True
 
     for trade in open_trades:
-
         live = get_live_price(trade["ticker"])
 
-        if live is None or live <= 0:
+        if not is_valid_number(live) or live <= 0:
+            prices_complete = False
             continue
 
-        if trade["entry_price"] <= 0:
+        entry_price = trade.get("entry_price")
+        amount = trade.get("amount")
+
+        if not is_valid_number(entry_price) or entry_price <= 0:
+            prices_complete = False
+            continue
+
+        if not is_valid_number(amount) or amount <= 0:
+            prices_complete = False
             continue
 
         if trade["side"] == "COMPRAR":
+            pct = (live - entry_price) / entry_price
 
-            pct = (
-                live - trade["entry_price"]
-            ) / trade["entry_price"]
+        elif trade["side"] == "VENDER":
+            pct = (entry_price - live) / entry_price
 
         else:
+            prices_complete = False
+            continue
 
-            pct = (
-                trade["entry_price"] - live
-            ) / trade["entry_price"]
-
-        floating_pnl = round(
-            trade["amount"] * pct, 2
-        )
+        floating_pnl = round(amount * pct, 2)
 
         if pct >= TAKE_PROFIT_PCT:
-
             close_trade_db(
                 trade["id"],
                 live,
@@ -76,7 +102,6 @@ def evaluate_open_trades():
             )
 
         elif pct <= -STOP_LOSS_PCT:
-
             close_trade_db(
                 trade["id"],
                 live,
@@ -84,20 +109,23 @@ def evaluate_open_trades():
             )
 
         else:
-
             trade["live_price"] = live
             trade["floating_pnl"] = floating_pnl
             trade["floating_pct"] = round(pct * 100, 2)
 
             results.append(trade)
 
+    return results, prices_complete
+
+
+def evaluate_open_trades():
+    results, _ = _evaluate_open_trades()
     return results
 
 
 def check_loss_limits(open_trades):
-
     floating_pnl = sum(
-        trade.get("floating_pnl", 0)
+        float(trade.get("floating_pnl", 0))
         for trade in open_trades
     )
 
@@ -107,37 +135,38 @@ def check_loss_limits(open_trades):
     ]
 
     for period_type, limit_pct, label in limits:
+        if not is_valid_number(limit_pct) or limit_pct <= 0:
+            set_auto_pilot(False)
+            return True, f"CONFIGURACIÓN DE LÍMITE {label} INVÁLIDA"
 
         summary = get_period_summary(period_type)
 
         if not summary:
-            continue
+            set_auto_pilot(False)
+            return True, f"NO SE PUDO VERIFICAR EL LÍMITE {label}"
 
-        starting_equity = summary["starting_equity"]
+        starting_equity = summary.get("starting_equity")
+        realized_pnl = summary.get("realized_pnl")
 
-        if starting_equity <= 0:
-            continue
+        if not is_valid_number(starting_equity) or starting_equity <= 0:
+            set_auto_pilot(False)
+            return True, f"CAPITAL INICIAL {label} INVÁLIDO"
 
-        realized_pnl = summary["realized_pnl"]
+        if not is_valid_number(realized_pnl):
+            set_auto_pilot(False)
+            return True, f"RESULTADO REALIZADO {label} INVÁLIDO"
 
-        total_pnl = realized_pnl + floating_pnl
-
-        max_loss = starting_equity * limit_pct
+        total_pnl = float(realized_pnl) + floating_pnl
+        max_loss = float(starting_equity) * float(limit_pct)
 
         if total_pnl <= -max_loss:
-
             set_auto_pilot(False)
-
-            return (
-                True,
-                f"LÍMITE DE PÉRDIDA {label} ALCANZADO"
-            )
+            return True, f"LÍMITE DE PÉRDIDA {label} ALCANZADO"
 
     return False, "Límites de pérdida respetados"
 
 
 def run_autopilot_cycle(markets: dict):
-
     acc = get_account()
 
     if not acc:
@@ -149,14 +178,24 @@ def run_autopilot_cycle(markets: dict):
     if not acc["auto_pilot"]:
         return "Piloto automático desactivado."
 
-    # Primero evaluar operaciones existentes.
-    open_trades = evaluate_open_trades()
+    # Evaluar las operaciones que ya están abiertas.
+    open_trades, prices_complete = _evaluate_open_trades()
+
+    # Si faltan precios, no abrir operaciones nuevas.
+    if not prices_complete:
+        return (
+            "Ciclo detenido: no se pudieron verificar "
+            "todos los precios de las operaciones abiertas."
+        )
 
     # Comprobar límites diarios y semanales.
     stopped, message = check_loss_limits(open_trades)
 
     if stopped:
         return message
+
+    if not isinstance(markets, dict):
+        return "Configuración de mercados inválida."
 
     # Buscar nuevas oportunidades.
     for market_name, tickers in markets.items():
@@ -174,6 +213,9 @@ def run_autopilot_cycle(markets: dict):
 
         if len(open_list) >= MAX_OPEN_TRADES:
             return "Máximo de operaciones alcanzado."
+
+        if not isinstance(tickers, (list, tuple)):
+            continue
 
         for ticker in tickers:
 
@@ -210,24 +252,27 @@ def run_autopilot_cycle(markets: dict):
 
             price = analysis.get("price")
 
-            if price is None or price <= 0:
+            if not is_valid_number(price) or price <= 0:
                 continue
 
-            size = calculate_position_size(
-                acc["capital"]
-            )
+            # Usar el capital libre disponible.
+            capital = acc.get("capital", 0)
 
-            if size < 10 or acc["capital"] < size:
+            if not is_valid_number(capital) or capital <= 0:
                 continue
 
-            opened = open_trade_db(
+            size = calculate_position_size(capital)
+
+            if size < 10 or size > capital:
+                continue
+
+            # La base de datos vuelve a verificar capital,
+            # cantidad de operaciones y estado de seguridad.
+            open_trade_db(
                 ticker,
                 signal,
                 price,
                 size
             )
-
-            if opened:
-                pass
 
     return "Ciclo de análisis completado."
