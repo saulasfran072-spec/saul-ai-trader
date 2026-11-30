@@ -174,12 +174,6 @@ def money_ars(value):
 # ENCABEZADO
 # ==========================================
 
-st.title("📈 SAUL AI TRADER V2")
-
-st.caption(
-    "Sistema de supervisión, análisis y administración de capital"
-)
-
 st.caption(
     f"Actualización automática N.º {refresh_count} | "
     "Intervalo: 60 segundos"
