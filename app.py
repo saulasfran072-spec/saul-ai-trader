@@ -184,7 +184,12 @@ st.caption(
     f"Actualización automática N.º {refresh_count} | "
     "Intervalo: 60 segundos"
 )
-
+if "autopilot_message" in st.session_state:
+    st.info(
+        f"🤖 Último ciclo del piloto: "
+        f"{st.session_state['autopilot_message']}"
+    )
+    
 st.divider()
 
 
