@@ -459,33 +459,79 @@ def _period_bounds(period_type):
 
 def get_period_summary(period_type):
     start, _ = _period_bounds(period_type)
+    snapshot_date = start.date().isoformat()
+
     conn = get_conn()
     try:
+        conn.execute("BEGIN IMMEDIATE")
+
         snap = conn.execute("""
-            SELECT starting_equity FROM snapshots
+            SELECT starting_equity
+            FROM snapshots
             WHERE period_type = ? AND snapshot_date = ?
-            ORDER BY id DESC LIMIT 1
-        """, (period_type, start.date().isoformat())).fetchone()
+            ORDER BY id DESC
+            LIMIT 1
+        """, (period_type, snapshot_date)).fetchone()
 
         if snap is None:
-            account = conn.execute(
-                "SELECT capital FROM account WHERE id = 1"
-            ).fetchone()
-            starting_equity = float(account["capital"]) if account else float(INITIAL_CAPITAL)
+            account = conn.execute("""
+                SELECT capital
+                FROM account
+                WHERE id = 1
+            """).fetchone()
+
+            if account is None:
+                conn.rollback()
+                return None
+
+            capital = float(account["capital"])
+
+            invested_row = conn.execute("""
+                SELECT COALESCE(SUM(amount), 0) AS total
+                FROM trades
+                WHERE status = 'OPEN'
+            """).fetchone()
+
+            invested = float(invested_row["total"] or 0)
+            protected = _protected_balance_from_conn(conn)
+
+            starting_equity = round(
+                capital + invested + protected,
+                2
+            )
+
+            conn.execute("""
+                INSERT INTO snapshots
+                (snapshot_date, period_type, starting_equity, created_at)
+                VALUES (?, ?, ?, ?)
+            """, (
+                snapshot_date,
+                period_type,
+                starting_equity,
+                _now()
+            ))
         else:
             starting_equity = float(snap["starting_equity"])
 
         realized = conn.execute("""
             SELECT COALESCE(SUM(pnl), 0) AS total
             FROM trades
-            WHERE status = 'CLOSED' AND closed_at >= ?
+            WHERE status = 'CLOSED'
+            AND closed_at >= ?
         """, (start.isoformat(timespec="seconds"),)).fetchone()["total"]
+
+        conn.commit()
 
         return {
             "starting_equity": starting_equity,
             "realized_pnl": float(realized or 0),
             "period_type": period_type,
         }
+
+    except Exception:
+        conn.rollback()
+        raise
+
     finally:
         conn.close()
 
