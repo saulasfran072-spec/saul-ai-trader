@@ -29,6 +29,7 @@ from trading.database import (
 )
 
 from trading.analyzer import get_live_price
+from trading.simulator import run_autopilot_cycle
 
 
 # ==========================================
@@ -48,6 +49,33 @@ refresh_count = st_autorefresh(
 
 init_db()
 protect_eligible_profits()
+
+
+# ==========================================
+# CICLO DEL PILOTO AUTOMÁTICO
+# ==========================================
+
+account_for_cycle = get_account()
+
+if (
+    account_for_cycle
+    and account_for_cycle["auto_pilot"]
+    and not account_for_cycle["emergency_stop"]
+):
+    last_cycle = st.session_state.get("last_autopilot_refresh")
+
+    if last_cycle != refresh_count:
+        st.session_state["last_autopilot_refresh"] = refresh_count
+
+        try:
+            autopilot_message = run_autopilot_cycle(MARKETS)
+            st.session_state["autopilot_message"] = autopilot_message
+
+        except Exception as exc:
+            st.session_state["autopilot_message"] = (
+                f"Error en el ciclo automático: {exc}"
+            )
+            set_auto_pilot(False)
 
 
 # ==========================================
