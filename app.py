@@ -830,7 +830,9 @@ with tab_usd:
                     get_market_price.clear()
                     get_dollar_rates.clear()
 
-                    st.session_state["reset_saul_confirmation"] = ""
+                    st.session_state["reset_saul_form_version"] = (
+                    st.session_state.get("reset_saul_form_version", 0) + 1
+                )
                     st.success(
                         "Cuenta reiniciada. Capital simulado: USD 10.000. "
                         "Operaciones, fondos protegidos e historiales en cero."
