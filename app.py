@@ -747,34 +747,24 @@ with s2:
     else:
         st.success("Sistema sin parada de emergencia")
 
-b1, b2, b3 = st.columns(3)
+    b1, b2, b3 = st.columns(3)
 
     with b1:
-
         if st.button("⛔ Desactivar piloto"):
             set_auto_pilot(False)
             st.rerun()
 
     with b2:
-
-        if st.button("🟢 Activar piloto"):
-            set_auto_pilot(True)
-            st.rerun()
-
         if st.button("🚨 PARADA DE EMERGENCIA"):
             set_emergency_stop(True)
             st.rerun()
 
     with b3:
-
         if st.button("🔓 Quitar parada de emergencia"):
             set_emergency_stop(False)
             st.rerun()
 
-    st.caption(
-        "Quitar la parada de emergencia no activa el piloto automático."
-    )
-
+    st.caption("Quitar la parada de emergencia no activa el piloto automático.")
     # ==========================================
     # REINICIO TOTAL Y PROTEGIDO DE LA CUENTA
     # ==========================================
