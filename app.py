@@ -729,25 +729,25 @@ with tab_usd:
 
     st.divider()
 
-    st.subheader("⚙️ Estado del sistema")
+st.subheader("⚙️ Estado del sistema")
 
-    s1, s2 = st.columns(2)
+s1, s2 = st.columns(2)
 
-    with s1:
+with s1:
+    if st.button(
+        "🟢 Activar piloto",
+        disabled=account["emergency_stop"]
+    ):
+        set_auto_pilot(True)
+        st.rerun()
 
-        if account["auto_pilot"]:
-            st.success("🟢 Piloto automático ACTIVADO")
-        else:
-            st.warning("Piloto automático DESACTIVADO")
+with s2:
+    if account["emergency_stop"]:
+        st.error("🚨 PARADA DE EMERGENCIA ACTIVADA")
+    else:
+        st.success("Sistema sin parada de emergencia")
 
-    with s2:
-
-        if account["emergency_stop"]:
-            st.error("🚨 PARADA DE EMERGENCIA ACTIVADA")
-        else:
-            st.success("Sistema sin parada de emergencia")
-
-    b1, b2, b3 = st.columns(3)
+b1, b2, b3 = st.columns(3)
 
     with b1:
 
