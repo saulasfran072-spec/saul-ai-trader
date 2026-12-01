@@ -735,10 +735,10 @@ with tab_usd:
 
     with s1:
 
-        if account["auto_pilot"]:
-            st.success("🟢 Piloto automático ACTIVADO")
-        else:
-            st.warning("Piloto automático DESACTIVADO")
+        if st.button(
+    "🟢 Activar piloto",
+    disabled=account["emergency_stop"]
+):
 
     with s2:
 
