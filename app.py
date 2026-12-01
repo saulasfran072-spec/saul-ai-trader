@@ -757,9 +757,10 @@ with tab_usd:
 
     with b2:
 
-        if st.button("🟢 Activar piloto"):
-            set_auto_pilot(True)
-            st.rerun()
+        if st.button(
+    "🟢 Activar piloto",
+    disabled=account["emergency_stop"]
+):
 
         if st.button("🚨 PARADA DE EMERGENCIA"):
             set_emergency_stop(True)
@@ -886,7 +887,6 @@ with tab_ars:
                     "Capital disponible",
                     money_ars(capital * rate["compra"])
                 )
-
             with b:
                 st.metric(
                     "Patrimonio estimado",
