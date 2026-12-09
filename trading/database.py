@@ -637,7 +637,7 @@ def protect_eligible_profits():
         protected_row = conn.execute("""
             SELECT COALESCE(SUM(amount), 0) AS total
             FROM protected_funds
-            WHERE event_type IN ('PROTECT', 'LOCK', 'DEPOSIT')
+            WHERE event_type IN ('PROTECT', 'LOCK',)
         """).fetchone()
 
         protected_ever = float(protected_row["total"] or 0)
