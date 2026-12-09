@@ -611,15 +611,15 @@ def release_protected_funds(amount, user_authorized=False):
         conn.rollback()
         raise
     finally:
-        conn.close()
+      conn.close()
 
 
 def protect_eligible_profits():
     """
-    Protege ganancias realizadas que superen el umbral.
-    Descuenta el importe del capital libre para no contar el mismo dinero dos veces.
-    La base de cálculo usa todo lo protegido históricamente, incluso si luego se libera,
-    para no volver a bloquear automáticamente la misma ganancia.
+    Protege únicamente ganancias netas realizadas que superen
+    el umbral. Las pérdidas realizadas se descuentan.
+    Los fondos protegidos nunca vuelven al capital operativo
+    sin autorización explícita del usuario.
     """
     conn = get_conn()
     try:
@@ -628,49 +628,72 @@ def protect_eligible_profits():
         realized_row = conn.execute("""
             SELECT COALESCE(SUM(pnl), 0) AS total
             FROM trades
-            WHERE status = 'CLOSED' AND pnl > 0
+            WHERE status = 'CLOSED'
         """).fetchone()
-        realized_profit = float(realized_row["total"] or 0)
 
-        protected_ever_row = conn.execute("""
+        realized_net = float(realized_row["total"] or 0)
+
+        protected_row = conn.execute("""
             SELECT COALESCE(SUM(amount), 0) AS total
             FROM protected_funds
             WHERE event_type IN ('PROTECT', 'LOCK', 'DEPOSIT')
         """).fetchone()
-        protected_ever = float(protected_ever_row["total"] or 0)
+
+        protected_ever = float(protected_row["total"] or 0)
 
         eligible = round(max(
             0.0,
-            realized_profit - PROFIT_LOCK_THRESHOLD - protected_ever
+            realized_net - PROFIT_LOCK_THRESHOLD - protected_ever
         ), 2)
 
         if eligible < 0.01:
             conn.commit()
             return 0.0
 
-        account = conn.execute(
-            "SELECT capital FROM account WHERE id = 1"
-        ).fetchone()
-        if account is None or float(account["capital"]) < eligible:
+        account = conn.execute("""
+            SELECT capital
+            FROM account
+            WHERE id = 1
+        """).fetchone()
+
+        if account is None:
+            conn.rollback()
+            return 0.0
+
+        available_capital = float(account["capital"])
+
+        if available_capital < eligible:
             conn.commit()
             return 0.0
 
         conn.execute("""
-            UPDATE account SET capital = ?, updated_at = ? WHERE id = 1
-        """, (round(float(account["capital"]) - eligible, 2), _now()))
+            UPDATE account
+            SET capital = ?, updated_at = ?
+            WHERE id = 1
+        """, (
+            round(available_capital - eligible, 2),
+            _now()
+        ))
+
         conn.execute("""
-            INSERT INTO protected_funds (amount, event_type, note, created_at)
-            VALUES (?, 'PROTECT', 'Ganancia realizada protegida automáticamente', ?)
-        """, (eligible, _now()))
+            INSERT INTO protected_funds
+            (amount, event_type, note, created_at)
+            VALUES (?, 'PROTECT', ?, ?)
+        """, (
+            eligible,
+            'Ganancia neta realizada protegida automáticamente',
+            _now()
+        ))
+
         conn.commit()
         return eligible
+
     except Exception:
         conn.rollback()
         raise
     finally:
         conn.close()
-
-
+        
 def record_equity_point(
     capital,
     invested,
