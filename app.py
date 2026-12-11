@@ -330,11 +330,16 @@ if history:
             history_df["equity"] > history_df["previous"],
             "direction"
         ] = "Sube"
-
+        
         history_df.loc[
             history_df["equity"] < history_df["previous"],
             "direction"
         ] = "Baja"
+
+        history_df.loc[
+            history_df["equity"] == history_df["previous"],
+            "direction"
+        ] = "Estable"
         
         history_df.loc[
             history_df["equity"] == history_df["previous"],
@@ -413,7 +418,12 @@ if history:
                 history_ars["equity_ars"] < history_ars["previous"],
                 "direction"
             ] = "Baja"
-          
+            
+            history_ars.loc[
+                history_ars["equity_ars"] == history_ars["previous"],
+                "direction"
+            ] = "Estable"
+            
             history_ars.loc[
                 history_ars["equity_ars"] == history_ars["previous"],
                 "direction"
@@ -479,7 +489,6 @@ if history:
                 "El historial en pesos aparecerá "
                 "cuando se registre una cotización válida."
             )
-
         st.caption(
             "🟢 Subida | 🔴 Bajada | 🟡 Estable | "
             "Los movimientos se basan en registros del simulador."
