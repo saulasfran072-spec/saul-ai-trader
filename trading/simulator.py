@@ -183,7 +183,7 @@ def run_autopilot_cycle(markets: dict):
 
     # Si faltan precios, no abrir operaciones nuevas.
     if not prices_complete:
-       set_auto_pilot(False)
+        set_auto_pilot(False)
         return (
         "PILOTO DESACTIVADO: no se pudieron verificar "
         "todos los precios de las operaciones abiertas."
