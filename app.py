@@ -335,7 +335,12 @@ if history:
             history_df["equity"] < history_df["previous"],
             "direction"
         ] = "Baja"
-
+        
+        history_df.loc[
+            history_df["equity"] == history_df["previous"],
+            "direction"
+        ] = "Estable"
+        
         trend_color = alt.Color(
             "direction:N",
             scale=alt.Scale(
@@ -408,6 +413,11 @@ if history:
                 history_ars["equity_ars"] < history_ars["previous"],
                 "direction"
             ] = "Baja"
+          
+            history_ars.loc[
+                history_ars["equity_ars"] == history_ars["previous"],
+                "direction"
+            ] = "Estable"
 
             ars_color = alt.Color(
                 "direction:N",
@@ -471,10 +481,10 @@ if history:
             )
 
         st.caption(
-            "🟢 Subida | 🔴 Bajada | "
+            "🟢 Subida | 🔴 Bajada | 🟡 Estable | "
             "Los movimientos se basan en registros del simulador."
         )
-
+        
     else:
 
         st.info(
